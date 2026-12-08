@@ -58,6 +58,11 @@ add_library(byo::pcp ALIAS pcp)
 # library doesn't export
 if(PCP_BUILD_TESTS)
   pcp_add_library(pcp_testing STATIC)
+
+  # PUBLIC, so the test executables are built and linked with ASan too
+  if(PCP_TEST_SANITIZERS)
+    target_link_libraries(pcp_testing PUBLIC pcp_sanitizers)
+  endif()
 endif()
 
 # The wire format is generated from pcp/pcp.pkt by pktc

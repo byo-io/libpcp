@@ -16,6 +16,7 @@ option(PCP_INSTALL "Generate the install rules" ${PROJECT_IS_TOP_LEVEL})
 option(PCP_TEST_SANITIZERS "Build the tests with AddressSanitizer" ON)
 
 include(cmake/warnings.cmake)
+include(cmake/sanitizers.cmake)
 
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_COMPILE_WARNING_AS_ERROR ${PCP_WARNINGS_AS_ERRORS})
