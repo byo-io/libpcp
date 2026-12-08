@@ -150,7 +150,7 @@ than with `cmake --install --prefix`.
 An installed libpcp is found with `find_package`:
 
 ```cmake
-find_package(byo-pcp 1.0 REQUIRED)
+find_package(byo-pcp 2.0 REQUIRED)
 
 target_link_libraries(your_target PRIVATE byo::pcp)
 ```
@@ -162,7 +162,7 @@ include(FetchContent)
 FetchContent_Declare(
   byo-pcp
   GIT_REPOSITORY https://github.com/byo-io/libpcp.git
-  GIT_TAG v1.0.0
+  GIT_TAG v2.0.0
 )
 FetchContent_MakeAvailable(byo-pcp)
 
