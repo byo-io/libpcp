@@ -111,6 +111,12 @@ static void test_ip_address_constants() {
   TEST_ASSERT_TRUE(pcp_ip_address_to_string(sizeof(string), string,
                                             &pcp_ip_address_loopback_v6));
   TEST_ASSERT_EQUAL_STRING("::1", string);
+  TEST_ASSERT_TRUE(pcp_ip_address_to_string(sizeof(string), string,
+                                            &pcp_ip_address_anycast_v4));
+  TEST_ASSERT_EQUAL_STRING("192.0.0.9", string);
+  TEST_ASSERT_TRUE(pcp_ip_address_to_string(sizeof(string), string,
+                                            &pcp_ip_address_anycast_v6));
+  TEST_ASSERT_EQUAL_STRING("2001:1::1", string);
 }
 
 static void test_ip_network_from_address() {

@@ -33,6 +33,23 @@ static PCP_CONSTEXPR pcp_ip_address_t pcp_ip_address_loopback_v6 = {
     .addr = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
 
 /**
+ * @brief The PCP anycast address 192.0.0.9 (RFC 7723)
+ *
+ * A server to try when the client doesn't know its PCP server, e.g. one in a
+ * carrier-grade NAT rather than the default gateway.
+ */
+static PCP_CONSTEXPR pcp_ip_address_t pcp_ip_address_anycast_v4 = {
+    .addr = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 192, 0, 0, 9}};
+
+/**
+ * @brief The PCP anycast address 2001:1::1 (RFC 7723)
+ *
+ * The IPv6 counterpart of pcp_ip_address_anycast_v4.
+ */
+static PCP_CONSTEXPR pcp_ip_address_t pcp_ip_address_anycast_v6 = {
+    .addr = {0x20, 0x01, 0, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}};
+
+/**
  * @brief Construct the IPv4 address a.b.c.d
  */
 PCP_EXPORT pcp_ip_address_t pcp_ip_address_from_octets(uint8_t a,
