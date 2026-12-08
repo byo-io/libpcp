@@ -80,6 +80,10 @@ static void walk_filter(const struct pcp_filter *v) {
     (void)v;
 }
 
+static void walk_description(const struct pcp_description *v) {
+    walk_bytes(&v->text);
+}
+
 static void walk_request_option(const struct pcp_request_option *v) {
     switch (v->code) {
     case PCP_OPTION_CODE_THIRD_PARTY:
@@ -87,6 +91,9 @@ static void walk_request_option(const struct pcp_request_option *v) {
         break;
     case PCP_OPTION_CODE_FILTER:
         walk_filter(&v->body.filter);
+        break;
+    case PCP_OPTION_CODE_DESCRIPTION:
+        walk_description(&v->body.description);
         break;
     default:
         break;
@@ -153,16 +160,24 @@ static void build_filter(struct src *in, struct pcp_filter *v) {
     take_raw(in, v->peer_ip, 16);
 }
 
+static void build_description(struct src *in, struct pcp_description *v) {
+    take_bytes(in, &v->text, 0xffff);
+}
+
 static void build_request_option(struct src *in, struct pcp_request_option *v) {
     v->code = (enum pcp_option_code)(take_u32(in) & 0xff);
-    switch (take_u8(in) % 2) {
+    switch (take_u8(in) % 3) {
     case 0:
         v->code = PCP_OPTION_CODE_THIRD_PARTY;
         build_third_party(in, &v->body.third_party);
         break;
-    default:
+    case 1:
         v->code = PCP_OPTION_CODE_FILTER;
         build_filter(in, &v->body.filter);
+        break;
+    default:
+        v->code = PCP_OPTION_CODE_DESCRIPTION;
+        build_description(in, &v->body.description);
         break;
     }
 }

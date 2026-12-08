@@ -68,6 +68,15 @@ static bool pcp_rd_rest(struct pcp_rd *r, struct pcp_bytes *v) {
     return true;
 }
 
+static bool pcp_rd_bytes(struct pcp_rd *r, struct pcp_bytes *v, size_t n) {
+    if (pcp_rd_left(r) < n)
+        return false;
+    v->ptr = r->p;
+    v->len = n;
+    r->p += n;
+    return true;
+}
+
 static size_t pcp_wr_left(const struct pcp_wr *w) {
     return (size_t)(w->end - w->p);
 }
@@ -116,6 +125,11 @@ static pcp_status pcp_wr_zero(struct pcp_wr *w, size_t n) {
         memset(w->p, 0, n);
     w->p += n;
     return PCP_OK;
+}
+
+/* Zero bytes that pad n bytes to a multiple of align. */
+static size_t pcp_pad_len(size_t n, size_t align) {
+    return (align - n % align) % align;
 }
 
 #define PCP_CHECK(cond) \
@@ -323,6 +337,29 @@ static size_t pcp_filter_size(const struct pcp_filter *in) {
     return 22;
 }
 
+/* ---- struct Description ------------------------------------------------- */
+
+static bool pcp_description_read(struct pcp_rd *r,
+                                 struct pcp_description *out) {
+    uint16_t text_len;
+    PCP_CHECK(pcp_rd_u16(r, &text_len));
+    PCP_CHECK(pcp_rd_bytes(r, &out->text, text_len));
+    return pcp_rd_skip(r, pcp_pad_len(text_len, 4));
+}
+
+static pcp_status pcp_description_write(struct pcp_wr *w,
+                                        const struct pcp_description *in) {
+    if (in->text.len > 0xffff)
+        return PCP_INVALID;
+    PCP_TRY(pcp_wr_u16(w, (uint16_t)(in->text.len)));
+    PCP_TRY(pcp_wr_raw(w, in->text.ptr, in->text.len));
+    return pcp_wr_zero(w, pcp_pad_len(in->text.len, 4));
+}
+
+static size_t pcp_description_size(const struct pcp_description *in) {
+    return 2 + in->text.len + pcp_pad_len(in->text.len, 4);
+}
+
 /* ---- message RequestOption ---------------------------------------------- */
 
 static bool pcp_request_option_body_read(struct pcp_rd *r,
@@ -332,6 +369,8 @@ static bool pcp_request_option_body_read(struct pcp_rd *r,
         return pcp_third_party_read(r, &out->body.third_party);
     case PCP_OPTION_CODE_FILTER:
         return pcp_filter_read(r, &out->body.filter);
+    case PCP_OPTION_CODE_DESCRIPTION:
+        return pcp_description_read(r, &out->body.description);
     default:
         return false; /* unknown tag */
     }
@@ -344,6 +383,8 @@ static pcp_status pcp_request_option_body_write(
         return pcp_third_party_write(w, &in->body.third_party);
     case PCP_OPTION_CODE_FILTER:
         return pcp_filter_write(w, &in->body.filter);
+    case PCP_OPTION_CODE_DESCRIPTION:
+        return pcp_description_write(w, &in->body.description);
     default:
         return PCP_INVALID; /* unknown tag */
     }
@@ -356,6 +397,8 @@ static size_t pcp_request_option_body_size(
         return pcp_third_party_size(&in->body.third_party);
     case PCP_OPTION_CODE_FILTER:
         return pcp_filter_size(&in->body.filter);
+    case PCP_OPTION_CODE_DESCRIPTION:
+        return pcp_description_size(&in->body.description);
     default:
         return 0; /* unknown tag: encode fails */
     }

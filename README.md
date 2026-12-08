@@ -26,7 +26,7 @@ renewals without waiting for anything.
 
 ## Features
 
-- MAP and PEER mappings, with the THIRD_PARTY and FILTER options
+- MAP and PEER mappings, with the THIRD_PARTY, FILTER and DESCRIPTION (RFC 7220) options
 - Retransmissions with exponential backoff and jitter
 - Suggesting an external address and port, or just an address family
 - Lease renewals, keeping the same external address when possible

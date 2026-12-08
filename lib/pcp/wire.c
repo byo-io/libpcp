@@ -22,16 +22,24 @@ static struct pcp_request_option pcp_packet_option(pcp_option_t const *src) {
     memcpy(result.body.filter.peer_ip, src->filter.peers.address.addr,
            sizeof(result.body.filter.peer_ip));
     break;
+  case PCP_OPTION_DESCRIPTION:
+    result.code = PCP_OPTION_CODE_DESCRIPTION;
+    result.body.description.text = (struct pcp_bytes){
+        .ptr = (uint8_t const *)src->description.text,
+        .len = src->description.length,
+    };
+    break;
   }
   return result;
 }
 
-// Deletes (lifetime 0) can't carry FILTER. THIRD_PARTY has to stay though:
+// Deletes (lifetime 0) can't carry FILTER, and DESCRIPTION means nothing there.
+// THIRD_PARTY has to stay though:
 // without it the server looks for a mapping on our own address, doesn't find
 // one and still answers SUCCESS.
 static bool pcp_option_included(struct pcp_request const *request,
                                 pcp_option_t const *option) {
-  return option->type != PCP_OPTION_FILTER || request->lifetime > 0;
+  return request->lifetime > 0 || option->type == PCP_OPTION_THIRD_PARTY;
 }
 
 size_t pcp_packet_request_size(struct pcp_request const *request,

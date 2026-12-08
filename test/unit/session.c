@@ -991,6 +991,25 @@ static void test_session_options_must_fit_into_packet() {
   end();
 }
 
+static void test_session_description_must_fit_into_packet() {
+  begin(100);
+  static char const text[1037] = {};
+  pcp_option_t option = {.type = PCP_OPTION_DESCRIPTION,
+                         .description = {.text = text, .length = 1037}};
+
+  // 60 bytes of MAP and 4 of option header, the text padded to 1040
+  auto const handle = pcp_session_map_request(session, 3600, PCP_PROTOCOL_UDP,
+                                              1234, any_external, 1, &option);
+  TEST_ASSERT_FALSE(handle.has_value);
+  TEST_ASSERT_EQUAL(EMSGSIZE, handle.error);
+
+  option.description.length = 1036;
+  TEST_ASSERT_TRUE(pcp_session_map_request(session, 3600, PCP_PROTOCOL_UDP,
+                                           1234, any_external, 1, &option)
+                       .has_value);
+  end();
+}
+
 static void test_session_handles_unique() {
   begin(100);
   auto const first = map();
@@ -1200,6 +1219,7 @@ void session_tests() {
   RUN_TEST(test_session_release_ends_on_server_reset);
   RUN_TEST(test_session_release_keeps_other_mappings);
   RUN_TEST(test_session_options_must_fit_into_packet);
+  RUN_TEST(test_session_description_must_fit_into_packet);
   RUN_TEST(test_session_handles_unique);
   RUN_TEST(test_session_release_ignores_unknown_handle);
   RUN_TEST(test_session_release_twice_ignored);

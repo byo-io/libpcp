@@ -96,6 +96,9 @@ typedef struct pcp_option {
     /// requests, renewals included, and a prefix of 0 clears them. Not sent
     /// when releasing.
     PCP_OPTION_FILTER = 3,
+    /// A label for the mapping, e.g. for a router's UI (RFC 7220). Empty
+    /// clears it. Not sent when releasing.
+    PCP_OPTION_DESCRIPTION = 128,
   } type;
   union {
     struct {
@@ -107,6 +110,11 @@ typedef struct pcp_option {
       /// 0 for any port
       pcp_port_t port;
     } filter;
+    struct {
+      /// UTF-8, not null-terminated
+      char const *text;
+      size_t length;
+    } description;
   };
 } pcp_option_t;
 
@@ -136,6 +144,9 @@ typedef struct pcp_handle_or_error {
  * @param[in] count    The number of options that should be included
  * @param[in] options  The option values to attach
  *
+ * The options are copied, but not the text they point to, which has to stay
+ * valid until the handle is released.
+ *
  * The request is due immediately, so the application should poll the session
  * afterwards, see pcp_session_poll. Renewals ask for whatever was granted.
  *
@@ -164,6 +175,9 @@ pcp_session_map_request(pcp_session_t *session,
  * @param[in] peer     The peer address the server should use for the mapping
  * @param[in] count    The number of options that should be included
  * @param[in] options  The option values to attach
+ *
+ * The options are copied, but not the text they point to, which has to stay
+ * valid until the handle is released.
  *
  * The request is due immediately, so the application should poll the session
  * afterwards, see pcp_session_poll. Renewals ask for whatever was granted.

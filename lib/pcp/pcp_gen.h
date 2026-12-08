@@ -27,6 +27,7 @@ enum pcp_opcode : uint8_t {
 enum pcp_option_code : uint8_t {
     PCP_OPTION_CODE_THIRD_PARTY = 1,
     PCP_OPTION_CODE_FILTER      = 3,
+    PCP_OPTION_CODE_DESCRIPTION = 128,
 };
 
 /* u8[..] and u8[len]: points into the buffer. */
@@ -113,6 +114,11 @@ struct pcp_filter {
     uint8_t peer_ip[16];
 };
 
+/* struct Description { length: u16; text: u8[length] pad 4; } */
+struct pcp_description {
+    struct pcp_bytes text;
+};
+
 /* message RequestOption {
  *     code: OptionCode;
  *     _: u8;
@@ -123,12 +129,13 @@ struct pcp_request_option {
     union {
         struct pcp_third_party third_party;  /* THIRD_PARTY */
         struct pcp_filter      filter;       /* FILTER */
+        struct pcp_description description;  /* DESCRIPTION */
     } body;
 };
 
 /* Size limits of an encoded RequestOption, in bytes. */
-constexpr size_t PCP_REQUEST_OPTION_MIN_SIZE = 20;
-constexpr size_t PCP_REQUEST_OPTION_MAX_SIZE = 24;
+constexpr size_t PCP_REQUEST_OPTION_MIN_SIZE = 4;
+constexpr size_t PCP_REQUEST_OPTION_MAX_SIZE = 65540;
 
 /* message ResponseHeader max 1100 {
  *     version: u8;

@@ -237,6 +237,42 @@ static void test_wire_delete_request_without_filters() {
                                 sizeof(third_party_bytes));
 }
 
+static void test_wire_description_option() {
+  auto const request = map_request(
+      (pcp_socket_address_t){.ip = pcp_ip_address_any_v4, .port = 0});
+  pcp_option_t const options[] = {
+      {.type = PCP_OPTION_DESCRIPTION,
+       .description = {.text = "MyGame UDP", .length = 10}},
+      {.type = PCP_OPTION_DESCRIPTION, .description = {}},
+      third_party,
+  };
+
+  // clang-format off
+  uint8_t const expected[] = {
+      // code: 128, reserved, length: 10
+      0x80, 0x00, 0x00, 0x0A,
+      // "MyGame UDP", padded to a multiple of 4
+      'M', 'y', 'G', 'a', 'm', 'e', ' ', 'U', 'D', 'P', 0x00, 0x00,
+      // empty
+      0x80, 0x00, 0x00, 0x00};
+  // clang-format on
+
+  uint8_t buffer[PCP_PACKET_MAX_SIZE];
+  TEST_ASSERT_EQUAL_size_t(60 + 16 + 4 + 20,
+                           write_request_with(&request, 3, options, buffer));
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, buffer + 60, sizeof(expected));
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(third_party_bytes, buffer + 80,
+                                sizeof(third_party_bytes));
+
+  // releasing sends only THIRD_PARTY
+  auto release = request;
+  release.lifetime = 0;
+  TEST_ASSERT_EQUAL_size_t(80,
+                           write_request_with(&release, 3, options, buffer));
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(third_party_bytes, buffer + 60,
+                                sizeof(third_party_bytes));
+}
+
 static void test_wire_peer_request_with_options() {
   auto const request = peer_request(
       (pcp_socket_address_t){.ip = pcp_ip_address_any_v4, .port = 0},
@@ -454,6 +490,7 @@ void wire_tests() {
   RUN_TEST(test_wire_third_party_option);
   RUN_TEST(test_wire_options_in_given_order);
   RUN_TEST(test_wire_delete_request_without_filters);
+  RUN_TEST(test_wire_description_option);
   RUN_TEST(test_wire_peer_request_with_options);
   RUN_TEST(test_wire_read_map_response);
   RUN_TEST(test_wire_read_peer_response);

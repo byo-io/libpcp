@@ -1,6 +1,6 @@
 // PCP wire format (RFC 6887). Generates pcp_gen.h and pcp_gen.c
 // with pktc, see lib/CMakeLists.txt. Only covers what libpcp sends and
-// receives: MAP and PEER requests with THIRD_PARTY and FILTER options, and
+// receives: MAP and PEER requests with THIRD_PARTY, FILTER and DESCRIPTION options, and
 // ANNOUNCE, MAP and PEER responses.
 protocol pcp;
 endian big;
@@ -14,6 +14,7 @@ enum Opcode : u7 {
 enum OptionCode : u8 {
   THIRD_PARTY = 1,
   FILTER = 3,
+  DESCRIPTION = 128,
 }
 
 // section 11.1
@@ -71,6 +72,12 @@ struct Filter {
   peer_ip: u8[16];
 }
 
+// RFC 7220 section 2
+struct Description {
+  length: u16;
+  text: u8[length] pad 4;
+}
+
 // section 7.3
 message RequestOption {
   code: OptionCode;
@@ -78,6 +85,7 @@ message RequestOption {
   body: switch (code) {
     THIRD_PARTY => ThirdParty,
     FILTER => Filter,
+    DESCRIPTION => Description,
   };
 }
 
