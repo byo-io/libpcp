@@ -420,35 +420,32 @@ static bool pcp_mapping_report(pcp_mapping_t *mapping, pcp_event_t *out) {
   unreachable();
 }
 
-// write the request into the send buffer
-static bool pcp_mapping_send(pcp_mapping_t *mapping,
+// queue the request, unless there's no room for it yet
+static void pcp_mapping_send(pcp_mapping_t *mapping,
                              pcp_schedule_t *schedule,
                              pcp_time_ms_t now,
                              pcp_config_t const *config,
-                             pcp_event_t *out) {
-  auto const size = pcp_packet_write_request(
-      (view_t){.size = config->buffer.size, .data = config->buffer.data},
-      &mapping->request, mapping->count, mapping->options);
+                             pcp_outbox_t *outbox) {
+  auto const dst = pcp_outbox_push(
+      outbox, pcp_packet_request_size(&mapping->request, mapping->count,
+                                      mapping->options));
+  if (!dst.data) {
+    return;
+  }
 
-  // counts as sent as soon as the application gets the event
+  pcp_packet_write_request(dst, &mapping->request, mapping->count,
+                           mapping->options);
   pcp_schedule_advance(schedule, now, config->rng);
-  *out = (pcp_event_t){
-      .type = PCP_EVENT_SEND,
-      .send =
-          {
-              .size = size,
-              .data = config->buffer.data,
-          },
-  };
-  return true;
 }
 
 bool pcp_mapping_update(pcp_mapping_t *mapping,
                         pcp_time_ms_t now,
                         pcp_config_t const *config,
+                        pcp_outbox_t *outbox,
                         pcp_event_t *out) {
   assert(mapping);
   assert(config);
+  assert(outbox);
   assert(out);
 
   // timeouts first
@@ -464,7 +461,7 @@ bool pcp_mapping_update(pcp_mapping_t *mapping,
 
   schedule = pcp_mapping_schedule(mapping);
   if (schedule && pcp_schedule_poll(schedule, now) == PCP_SCHEDULE_DUE) {
-    return pcp_mapping_send(mapping, schedule, now, config, out);
+    pcp_mapping_send(mapping, schedule, now, config, outbox);
   }
 
   return false;

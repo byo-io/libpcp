@@ -24,7 +24,11 @@ pcp_session_t *pcp_session_begin(pcp_config_t config) {
   assert(config.rng.fill);
   assert(config.buffer.data && config.buffer.size >= PCP_PACKET_MAX_SIZE);
 
-  pcp_session_t *ctx = ALLOC(config.allocator, sizeof(pcp_session_t));
+  // the outbox's sizes follow the session, room for as many of the smallest
+  // requests as fit in the buffer
+  size_t const capacity = config.buffer.size / PCP_REQUEST_MIN_SIZE;
+  pcp_session_t *ctx = ALLOC(config.allocator, sizeof(pcp_session_t) +
+                                                   capacity * sizeof(uint16_t));
   if (ctx) {
     *ctx = (pcp_session_t){
         .config = config,
@@ -32,6 +36,10 @@ pcp_session_t *pcp_session_begin(pcp_config_t config) {
         .mappings = nullptr,
         .handles = 0,
     };
+    pcp_outbox_init(
+        &ctx->outbox,
+        (view_t){.size = config.buffer.size, .data = config.buffer.data},
+        capacity, (uint16_t *)(ctx + 1));
   }
 
   return ctx;
@@ -66,20 +74,51 @@ static void pcp_session_free_released(pcp_session_t *session) {
   }
 }
 
+// the next queued packet to send, if any
+static bool pcp_session_next_send(pcp_session_t *session, pcp_event_t *out) {
+  auto const packet = pcp_outbox_next(&session->outbox);
+  if (!packet.data) {
+    return false;
+  }
+
+  *out = (pcp_event_t){
+      .type = PCP_EVENT_SEND,
+      .send =
+          {
+              .size = packet.size,
+              .data = packet.data,
+          },
+  };
+  return true;
+}
+
 pcp_event_t pcp_session_poll(pcp_session_t *session, pcp_time_ms_t now) {
   assert(session);
 
+  // the application got the previous packet
+  pcp_outbox_drop_sent(&session->outbox);
+
   pcp_event_t event = {0};
+  if (pcp_session_next_send(session, &event)) {
+    return event;
+  }
+
   for (auto iter = session->mappings; iter; iter = iter->next) {
-    if (pcp_mapping_update(iter, now, &session->config, &event)) {
+    if (pcp_mapping_update(iter, now, &session->config, &session->outbox,
+                           &event)) {
       return event;
     }
+  }
+
+  if (pcp_session_next_send(session, &event)) {
+    return event;
   }
 
   // everything is up to date now, so released mappings can go
   pcp_session_free_released(session);
 
-  // all mappings are up to date, so every deadline is in the future
+  // all mappings are up to date and everything due was sent, so every deadline
+  // is in the future
   return (pcp_event_t){
       .type = PCP_EVENT_TIMEOUT,
       .timeout =

@@ -16,6 +16,7 @@ function(pcp_add_library target)
     PRIVATE
       ip.c
       mapping.c
+      outbox.c
       schedule.c
       session.c
       pcp/epoch.c
@@ -39,6 +40,7 @@ function(pcp_add_library target)
         FILES
           ${CMAKE_CURRENT_SOURCE_DIR}/duration.h
           ${CMAKE_CURRENT_SOURCE_DIR}/mapping.h
+          ${CMAKE_CURRENT_SOURCE_DIR}/outbox.h
           ${CMAKE_CURRENT_SOURCE_DIR}/schedule.h
           ${CMAKE_CURRENT_SOURCE_DIR}/session.h
           ${CMAKE_CURRENT_SOURCE_DIR}/view.h

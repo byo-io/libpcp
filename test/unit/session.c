@@ -147,16 +147,31 @@ static void test_session_jitter_applied() {
 static void test_session_timeout_is_earliest_mapping() {
   begin(100);
   map();
-  map();
-
-  // one event per call, so each mapping's send can happen at a different time
-  TEST_ASSERT_EQUAL(PCP_EVENT_SEND, pcp_session_poll(session, 500).type);
   TEST_ASSERT_EQUAL(PCP_EVENT_SEND, pcp_session_poll(session, 200).type);
+  TEST_ASSERT_EQUAL(PCP_EVENT_TIMEOUT, pcp_session_poll(session, 200).type);
 
-  auto const event = pcp_session_poll(session, 200);
+  map();
+  TEST_ASSERT_EQUAL(PCP_EVENT_SEND, pcp_session_poll(session, 500).type);
+
+  auto const event = pcp_session_poll(session, 500);
   TEST_ASSERT_EQUAL(PCP_EVENT_TIMEOUT, event.type);
   TEST_ASSERT_TRUE(event.timeout.deadline.has_value);
   TEST_ASSERT_EQUAL_UINT64(3200, event.timeout.deadline.value);
+  end();
+}
+
+static void test_session_sends_what_did_not_fit_later() {
+  begin(100);
+  // one more than fits in the buffer at once
+  size_t const count = sizeof(send_buffer) / PCP_REQUEST_MIN_SIZE + 1;
+  for (size_t i = 0; i < count; ++i) {
+    map();
+  }
+
+  for (size_t i = 0; i < count; ++i) {
+    TEST_ASSERT_EQUAL(PCP_EVENT_SEND, pcp_session_poll(session, 0).type);
+  }
+  TEST_ASSERT_EQUAL(PCP_EVENT_TIMEOUT, pcp_session_poll(session, 0).type);
   end();
 }
 
@@ -1176,6 +1191,7 @@ void session_tests() {
   RUN_TEST(test_session_retransmits_on_schedule);
   RUN_TEST(test_session_jitter_applied);
   RUN_TEST(test_session_timeout_is_earliest_mapping);
+  RUN_TEST(test_session_sends_what_did_not_fit_later);
   RUN_TEST(test_session_wakes_at_deadlines);
   RUN_TEST(test_session_server_reset_requests_again);
   RUN_TEST(test_session_success_maps);

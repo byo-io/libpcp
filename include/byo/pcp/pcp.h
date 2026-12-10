@@ -51,9 +51,10 @@ typedef struct pcp_config {
   pcp_ip_address_t local;
   pcp_allocator_t allocator;
   pcp_rng_t rng;
-  /// Outgoing packets are written here (see PCP_EVENT_SEND). Needs at least
-  /// PCP_PACKET_MAX_SIZE bytes and has to outlive the session. Don't use it for
-  /// anything else, any poll can overwrite it.
+  /// Outgoing packets are queued here (see PCP_EVENT_SEND). Needs at least
+  /// PCP_PACKET_MAX_SIZE bytes, a larger one queues more packets at once. Has
+  /// to outlive the session. Don't use it for anything else, any poll can
+  /// overwrite it.
   pcp_buffer_t buffer;
 } pcp_config_t;
 

@@ -2,6 +2,7 @@
 
 #include <byo/pcp/pcp.h>
 
+#include "outbox.h"
 #include "pcp/wire.h"
 #include "schedule.h"
 
@@ -113,7 +114,8 @@ void pcp_mapping_release(pcp_mapping_t *mapping);
  * @brief Bring the mapping up to date with `now`
  *
  * Handles timeouts first (like an expired lease), then reports changes to the
- * application, then sends whatever is due. Call until it returns false.
+ * application, then queues the request if one is due. A request that doesn't
+ * fit in `outbox` stays due. Call until it returns false.
  *
  * @param[out] out The event for the application, if any
  *
@@ -122,6 +124,7 @@ void pcp_mapping_release(pcp_mapping_t *mapping);
 bool pcp_mapping_update(pcp_mapping_t *mapping,
                         pcp_time_ms_t now,
                         pcp_config_t const *config,
+                        pcp_outbox_t *outbox,
                         pcp_event_t *out);
 
 /**

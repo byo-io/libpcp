@@ -3,6 +3,7 @@ pcp_add_test_executable(unit_tests
   epoch.c
   ip.c
   main.c
+  outbox.c
   schedule.c
   session.c
   wire.c)
